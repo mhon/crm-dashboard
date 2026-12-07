@@ -46,11 +46,11 @@ When work is completed, update RESUME_PROMPT.md in the same PR with exact PR/bra
 - PR #5 is merged. It separates API routing from the Vercel SPA fallback, adds central API authentication and CORS controls, and adds the Render Blueprint in `render.yaml`.
 - Render service `crm-dashboard-api-fovb` was created from the Blueprint in workspace VisionTrace. Service ID: `srv-dcbauik0916s73ebgn80`; URL: https://crm-dashboard-api-fovb.onrender.com; plan: Free; region: Oregon; branch: main; auto-deploy: off; health check: `/api/healthz`.
 - First Render deploy `dep-dcbauj40916s73ebgo7g` failed during build. Verified build log: `EROFS: read-only file system, unlink '/usr/bin/pnpm'`, triggered by `corepack enable` in the Render build command. No application compilation or runtime step was reached.
-- Current repair branch: `fix/render-pnpm-readonly-build-2026-12-07` (created from the current `main`). Intended change: remove only the unnecessary `corepack enable` command from `render.yaml`; retain frozen-lockfile installation and API build command. A focused PR is required; do not merge it without owner approval.
+- Current repair branch: `fix/render-pnpm-readonly-build-2026-12-07` (created from the current `main`). Intended change: remove only the unnecessary `corepack enable` command from `render.yaml`; retain frozen-lockfile installation and API build command. Draft PR #6: https://github.com/mhon/crm-dashboard/pull/6 (open, unmerged). Do not merge it without owner approval.
 - Render service exists but is not yet healthy. Do not claim API health or data access. The failed build is a build-environment filesystem issue, not evidence of invalid Supabase credentials.
 - Owner explicitly authorized: create the Free-tier Render API service and configure Vercel Preview only. Production Vercel settings, environment variables, aliases, and deployments must remain untouched.
 - After the build fix is merged/otherwise applied with owner approval, retry Render deployment (auto-deploy remains off), set the two Render secrets through Render's secure Environment UI (`SUPABASE_URL`, `SUPABASE_ANON_KEY`), verify `/api/healthz`, then configure Vercel Preview `VITE_API_URL=https://crm-dashboard-api-fovb.onrender.com` and redeploy Preview only. Verify authenticated API routes before any Production discussion.
-- No Vercel environment variables or deployments were changed in this repair step. No Supabase settings, schema, policies, or data were changed. No PR has been merged by this agent.
+- PR #6 changes `render.yaml` and this checkpoint only; no Vercel environment variables or deployments were changed in this repair step. No Supabase settings, schema, policies, or data were changed. No PR has been merged by this agent.
 
 
 
