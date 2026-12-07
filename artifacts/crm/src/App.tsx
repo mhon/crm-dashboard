@@ -17,7 +17,11 @@ if (apiUrl) {
 }
 
 setAuthTokenGetter(async () => {
-  if (typeof window !== "undefined" && localStorage.getItem("orbit_dev_session")) {
+  if (
+    import.meta.env.DEV &&
+    typeof window !== "undefined" &&
+    localStorage.getItem("orbit_dev_session")
+  ) {
     return "dev-token";
   }
   const { data } = await supabase.auth.getSession();
