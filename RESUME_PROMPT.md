@@ -38,6 +38,20 @@ When work is completed, update RESUME_PROMPT.md in the same PR with exact PR/bra
 
 ---
 
+
+
+## Current verified checkpoint — 2026-12-07 (supersedes earlier stale status below)
+
+- Default branch: `main`; latest commit: `ce83dd18e99d2cd3adab658316b25af9caa18b06`, merge of PR #5.
+- PR #5 is merged. It separates API routing from the Vercel SPA fallback, adds central API authentication and CORS controls, and adds the Render Blueprint in `render.yaml`.
+- Render service `crm-dashboard-api-fovb` was created from the Blueprint in workspace VisionTrace. Service ID: `srv-dcbauik0916s73ebgn80`; URL: https://crm-dashboard-api-fovb.onrender.com; plan: Free; region: Oregon; branch: main; auto-deploy: off; health check: `/api/healthz`.
+- First Render deploy `dep-dcbauj40916s73ebgo7g` failed during build. Verified build log: `EROFS: read-only file system, unlink '/usr/bin/pnpm'`, triggered by `corepack enable` in the Render build command. No application compilation or runtime step was reached.
+- Current repair branch: `fix/render-pnpm-readonly-build-2026-12-07` (created from the current `main`). Intended change: remove only the unnecessary `corepack enable` command from `render.yaml`; retain frozen-lockfile installation and API build command. A focused PR is required; do not merge it without owner approval.
+- Render service exists but is not yet healthy. Do not claim API health or data access. The failed build is a build-environment filesystem issue, not evidence of invalid Supabase credentials.
+- Owner explicitly authorized: create the Free-tier Render API service and configure Vercel Preview only. Production Vercel settings, environment variables, aliases, and deployments must remain untouched.
+- After the build fix is merged/otherwise applied with owner approval, retry Render deployment (auto-deploy remains off), set the two Render secrets through Render's secure Environment UI (`SUPABASE_URL`, `SUPABASE_ANON_KEY`), verify `/api/healthz`, then configure Vercel Preview `VITE_API_URL=https://crm-dashboard-api-fovb.onrender.com` and redeploy Preview only. Verify authenticated API routes before any Production discussion.
+- No Vercel environment variables or deployments were changed in this repair step. No Supabase settings, schema, policies, or data were changed. No PR has been merged by this agent.
+
 ## 1. Repository identity
 
 - Repository: https://github.com/mhon/crm-dashboard
@@ -207,19 +221,7 @@ Before ending any work session, ensure:
 - The auth callback flow remains unverified until the browser is redirected to `/dashboard` and the URL contains no OAuth token fragment.
 
 
-## 11. CRM API repair workstream — 2026-12-07
+## 11. CRM API repair workstream — historical checkpoint (superseded)
 
-**Verified current base:** `main` is at merge commit `ffcd6810d36a4eb876eb3456d2929fb0d2e6a7d3` (PR #4). Vercel Production deployment `dpl_avQbMGjq2FapGXP2Ujtb4R3VuHqs` is READY from that commit. Combined commit status reports the Vercel check successful. GitHub PR search returned no open PRs. The previous checkpoint was stale because it still described PR #4 as open/unmerged.
+The original PR #5 workstream is complete and merged. See the **Current verified checkpoint** at the top of this file for the authoritative current state, including the Render service creation and first-build failure. Historical investigation notes below this heading are retained only where useful; do not use their old PR state or old base commit as current status.
 
-**Owner-provided runtime evidence:** `GET https://crm-dashboard-omega-umber.vercel.app/api/orders` returned 304 with `x-vercel-cache: HIT` and a response body representation containing CRM SPA HTML. This establishes that Vercel's catch-all SPA rewrite intercepted the API path. It does not establish API health or successful data retrieval.
-
-**Hosting evidence:** The connected Render workspace `VisionTrace` lists only BIBLIA and VisionTrace services; no CRM API service is present there. The value of `VITE_API_URL` was not decrypted or recorded.
-
-**Security findings:** CRUD/dashboard/search routes were mounted without global auth, while AI/analytics/workflows used route-local auth. The development token bypass matched any authorization header containing `dev-token` outside production. The bootstrap SQL permits all authenticated users to access shared rows and has no tenant ownership columns. This review did not inspect or modify live Supabase policies/data.
-
-**Authorized repair branch:** `fix/crm-api-routing-auth-and-render-deploy-2026-12-07`, created from current `main`. Owner authorized a separate repair branch and PR, with no merge or Production changes. Implemented in Draft PR #5: API-excluding SPA fallback, global API auth (public health only), explicit dev bypass opt-in, CORS allowlist, JSON-vs-HTML response guard, and a manual-sync Render free-plan blueprint with auto-deploy disabled. PR #5 is open and unmerged. Preview build and runtime verification remain pending; the PR does not create or deploy infrastructure.
-
-**Do not:** merge the PR; change Production Vercel env/settings; sync the Render Blueprint; change Supabase schema/RLS/data; or expose privileged keys. These require separate explicit approval. Before production use, determine the real tenant/owner isolation model and verify actual database RLS.
-
-
-**PR #5:** [fix(api): separate CRM API routing and secure protected endpoints](https://github.com/mhon/crm-dashboard/pull/5) — Draft, open, unmerged. Branch: `fix/crm-api-routing-auth-and-render-deploy-2026-12-07`. Base: `main` at `ffcd6810d36a4eb876eb3456d2929fb0d2e6a7d3`. Latest source commit at this checkpoint: pending final Vercel Preview check; fetch branch head before continuing. Changed files: `AGENTS.md`, `README.md`, `RESUME_PROMPT.md`, `artifacts/api-server/src/app.ts`, `artifacts/api-server/src/middlewares/rbac.ts`, `artifacts/api-server/src/routes/{index,ai,analytics,workflows}.ts`, `lib/api-client-react/src/custom-fetch.ts`, `render.yaml`, `vercel.json`, and `docs/DEPLOYMENT_AUDIT.md`. Validation: Vercel Preview deployment queued at the time of checkpoint; no local typecheck/tests were run. Production and Supabase unchanged. Do not merge or apply Render Blueprint without separate approval.
