@@ -50,8 +50,8 @@ When work is completed, update RESUME_PROMPT.md in the same PR with exact PR/bra
 
 **Checkpoint date:** 2026-12-07
 
-- Latest observed default-branch commit: `5de309d715df215e309f59616153d5ab1f78adde`
-- Commit message: merge PR #1, `fix(auth): restrict synthetic dev sessions and document deployment config`.
+- Latest verified default-branch commit at this checkpoint update: `555fc602800223412de14c1636fd484e983a9464` (merge PR #3).
+- Commit message: merge PR #3, `fix(auth): recover Google OAuth callback sessions and redirect`.
 - PR #1: https://github.com/mhon/crm-dashboard/pull/1
 - PR #1 status: merged on 2026-12-07 (GitHub search result confirmed).
 - PR #1 branch: `fix/crm-auth-and-deployment-audit-2026-12-07`.
@@ -145,6 +145,7 @@ Earlier source inspection raised concern about development-token bypass logic in
 | Date | PR / commit | Status | Notes |
 |---|---|---|---|
 | 2026-12-07 | PR #1 — [fix(auth): restrict synthetic dev sessions and document deployment config](https://github.com/mhon/crm-dashboard/pull/1) | Merged | Hardened development-only synthetic auth behavior and added deployment/security documentation. Production settings and database were not changed. |
+| 2026-12-07 | PR #3 — [fix(auth): recover Google OAuth callback sessions and redirect](https://github.com/mhon/crm-dashboard/pull/3) | Merged | Added explicit implicit-flow hash recovery and login error display. Production deployment `dpl_6jszLTYXYQ6bxP3raUYwpeWADDBo` is READY on merge commit `555fc602`; however, owner reports OAuth still fails. Follow-up inspection found direct `/login` requests return Vercel 404, preventing SPA callback code from running. |
 
 Append new entries; do not delete historical entries. Keep this log factual and link every PR.
 
@@ -160,7 +161,7 @@ Append new entries; do not delete historical entries. Keep this log factual and 
 - Preserve development-only synthetic login behavior.
 - Surface callback errors on the login screen without logging tokens.
 - Production configuration, Supabase provider settings, and live deployments must remain unchanged.
-- PR: [#3 — fix(auth): recover Google OAuth callback sessions and redirect](https://github.com/mhon/crm-dashboard/pull/3) (Draft; not merged). Initial implementation commit: `1874d8f063c5fc93759aae8920e7320161ed37ca`; the branch also contains the subsequent checkpoint update. Validation: Vercel Preview deployment `dpl_GhjTVWz3T8eDjtkNouqMaMnCy3cE` is READY for implementation commit `1874d8f` at `https://crm-dashboard-40w65kd85-raymond-bastasas-projects.vercel.app`. Its build log confirms `pnpm run build`, workspace typechecks (including `artifacts/crm`), and Vite production builds completed. Existing Rollup sourcemap/chunk-size warnings were non-fatal. GitHub Actions has no workflow runs. Owner-driven Google OAuth end-to-end verification is still pending; do not consider authentication fully verified until the owner confirms successful dashboard redirect and that the callback fragment disappears.
+- PR: [#3 — fix(auth): recover Google OAuth callback sessions and redirect](https://github.com/mhon/crm-dashboard/pull/3) **merged** on 2026-12-07 at merge commit `555fc602800223412de14c1636fd484e983a9464`. Initial implementation commit: `1874d8f063c5fc93759aae8920e7320161ed37ca`. The Preview deployment for implementation commit `1874d8f` was READY and its build logs confirmed workspace typechecks and frontend/API builds. This was build evidence only, not proof of a working OAuth callback. Subsequent Production deployment from merge commit `555fc602` is READY, but the owner retested and Google sign-in still failed. Follow-up runtime verification found direct requests to `/login` on the Production alias return HTTP 404 from Vercel; see section 10. Do not treat authentication as fixed until the direct callback route and end-to-end sign-in both pass.
 
 **Known source behavior before this fix:** `LoginRoute` redirects to `/dashboard` only after the AuthContext session state becomes non-null. The previous AuthContext relied solely on automatic Supabase URL detection plus `getSession()` / `onAuthStateChange()`; there was no explicit fallback for a callback hash that remained on `/login`.
 
@@ -179,3 +180,26 @@ Before ending any work session, ensure:
 - [ ] `RESUME_PROMPT.md` is updated in the PR.
 - [ ] `AGENTS.md` is updated if permanent rules changed.
 - [ ] No unauthorized Production changes or merges occurred.
+
+## 10. Follow-up: Vercel SPA deep-link routing blocks OAuth callback — 2026-12-07
+
+**Owner retest:** After PR #3 was merged and deployed, Google sign-in still returned to the Production /login URL with an implicit-flow hash and did not reach /dashboard. The owner again pasted a full callback URL containing sensitive Supabase and Google credentials. Treat those values as compromised; never repeat or store them.
+
+**Verified deployment evidence:**
+- Vercel project: `crm-dashboard`, project ID `prj_KVVhmQbHXZfThrp7dtkwx0W3kkyR`.
+- Production deployment: `dpl_6jszLTYXYQ6bxP3raUYwpeWADDBo`, READY, from merge commit `555fc602800223412de14c1636fd484e983a9464`.
+- Production domain `crm-dashboard-omega-umber.vercel.app` is attached as an alias to that deployment.
+- Fetching Production `/` returned HTTP 200 and the Vite SPA HTML.
+- Fetching Production `/login` returned HTTP 404 with `x-vercel-error: NOT_FOUND`.
+- Fetching the deployment's unique hostname `/login` also returned HTTP 404, while its root returned HTTP 200.
+- This explains why the browser's OAuth callback hard navigation to `/login` can fail before React/AuthProvider starts. The previous PR #3 hash recovery code cannot run when Vercel serves a platform 404 instead of the SPA entry point.
+- No Production settings, aliases, environment variables, Supabase settings, Google settings, or live deployment were changed during this investigation.
+
+**Current follow-up branch:**
+- Branch: `fix/vercel-spa-oauth-callback-routing-2026-12-07`
+- Base: `main` at `555fc602800223412de14c1636fd484e983a9464`.
+- Added `artifacts/crm/vercel.json` with a catch-all rewrite to `/index.html`, intended to make React Router/Wouter client-side routes (including `/login` and `/dashboard`) load on direct requests.
+- Config commit: `abb2aa9285ccb64010effe630aeaa8d1c8c86f92`.
+- PR creation and Preview route verification: pending. Do not merge or promote without owner approval.
+- Next validation: ensure Vercel recognizes this config at the configured project root; build a Preview; verify direct HTTP requests to `/login`, `/dashboard`, `/customers/example`, and a static asset return the expected SPA HTML/asset content; then test Google OAuth end-to-end on Preview. Do not test using or reuse exposed credentials.
+- The auth callback flow remains unverified until the browser is redirected to `/dashboard` and the URL contains no OAuth token fragment.
