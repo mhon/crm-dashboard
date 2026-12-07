@@ -290,7 +290,7 @@ The current Vite config maps `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the front
 
 ### API service
 
-Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` on the API service, using the same Supabase project as the frontend. Set the service port according to its hosting platform. Verify `/api/healthz` after deployment.
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` on the API service, using the same Supabase project as the frontend. Set `CORS_ORIGINS` to a comma-separated list of exact frontend origins. Verify `/api/healthz` after deployment. The root `render.yaml` is a **free-plan, manual-sync blueprint template** with auto-deploy disabled; it does not create a service until you explicitly sync it in Render. After Render creates the service, set its HTTPS origin as `VITE_API_URL` in Vercel Preview first. Do not change Production `VITE_API_URL` until Preview validation and separate approval.
 
 ### Supabase database
 
