@@ -39,6 +39,8 @@ Current deployment recovery goal: restore the complete application using GitHub 
 - Frontend/browser code may use only public Supabase anon/publishable credentials. Never expose service-role credentials to the browser.
 - Do not run `supabase-setup.sql` against an existing or production database. It contains sample data and broad authenticated-user policies.
 - Do not claim a security boundary exists unless middleware, route usage, Supabase RLS, and runtime behavior have been inspected.
+- Every `/api/*` application/data route must require a verified Supabase user. Keep only the liveness health probe public; mount authentication centrally so new routers are protected by default.
+- API CORS must use exact configured frontend origins (`CORS_ORIGINS`), not an unrestricted wildcard. Synthetic API authentication is permitted only for the exact `Bearer dev-token` value when `ALLOW_DEV_AUTH_BYPASS=true` and `NODE_ENV` is not `production`.
 - Treat any synthetic/development authentication bypass as prohibited in production. Verify all bypass paths, including exact and partial token matching.
 - Preserve existing user data and working authentication unless a separately approved migration requires otherwise.
 - No paid hosting or subscription is assumed to be acceptable. Present free-tier limitations and alternatives before recommending a paid dependency; do not create paid infrastructure without approval.
