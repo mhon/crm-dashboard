@@ -91,3 +91,16 @@ Environment variable names and deployment targets were inspected without decrypt
 ## Audit boundaries
 
 This PR changes application code and documentation only. It does not change Vercel environment variables, Supabase settings, Google Cloud credentials, production data, database schema, or production deployment settings. A Vercel preview build and runtime authentication test remain to be completed after the PR is opened.
+
+
+## 7. API routing and backend authentication follow-up — 2026-12-07
+
+**Verified after PR #4:** The current Production deployment is READY from `main` commit `ffcd6810d36a4eb876eb3456d2929fb0d2e6a7d3`. The owner supplied a Network capture for `GET /api/orders` showing a Vercel cache HIT with an HTML document titled `CRM Dashboard`, not a JSON API payload. This confirms the root SPA catch-all handled API paths. The observed 304 is a cache revalidation response; it does not indicate a successful API request.
+
+**Hosting inspection:** The connected Render workspace lists only `biblia-backend-dev`, `biblia-backend`, and `VisionTrace-Search`; no CRM API service was found in that workspace. The repository contains an Express API, but its existence in GitHub is not evidence of a running service. The Vercel `VITE_API_URL` variable was present by name, but its value was not exposed/decrypted. The browser request was same-origin `/api/orders`, so it was not reaching a separate API origin.
+
+**Source security review:** The Express router previously mounted customers, orders, notes, dashboard, companies, leads, tasks, and search without global authentication. AI, analytics, and workflows had route-local auth. The synthetic API token bypass also accepted any authorization value containing `dev-token` outside production mode. The SQL bootstrap has broad shared authenticated-user policies and no owner/tenant columns; this is not tenant isolation. No live database schema, data, or RLS policy was queried or modified.
+
+**Remediation in this PR:** Exclude `/api/*` from Vercel's SPA rewrite; require verified Supabase authentication for every application API route while leaving `/api/healthz` public; gate the exact synthetic dev token behind an explicit non-production opt-in; restrict CORS to configured exact origins; and fail clearly when an API request receives HTML instead of JSON. A root Render Blueprint template is provided for a separate free-plan API service, with auto-deploy disabled and secrets marked for manual entry. The Blueprint must be explicitly synced by the owner; this PR does not create a Render service.
+
+**Outstanding before use:** Review current Render free-plan limits; sync the Blueprint only when ready; configure API Supabase public credentials and CORS origins through Render's secure UI; verify health and authenticated CRUD on a Preview; set Preview `VITE_API_URL` to that API origin; verify actual database RLS and decide the ownership/tenant model before multi-user SaaS use. Production Vercel variables, Supabase settings, database, aliases, and live deployments were not changed.
