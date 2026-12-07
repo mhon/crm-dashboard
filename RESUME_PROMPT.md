@@ -198,8 +198,9 @@ Before ending any work session, ensure:
 **Current follow-up branch:**
 - Branch: `fix/vercel-spa-oauth-callback-routing-2026-12-07`
 - Base: `main` at `555fc602800223412de14c1636fd484e983a9464`.
-- Added `artifacts/crm/vercel.json` with a catch-all rewrite to `/index.html`, intended to make React Router/Wouter client-side routes (including `/login` and `/dashboard`) load on direct requests.
-- Config commit: `abb2aa9285ccb64010effe630aeaa8d1c8c86f92`.
-- PR creation and Preview route verification: pending. Do not merge or promote without owner approval.
+- Vercel build logs showed the deployment entrypoint is repository root (`.`), so a config nested under `artifacts/crm` was not loaded. That initial Preview remained 404 for `/login` and `/dashboard`.
+- Corrected the config location: root-level `vercel.json` now defines a catch-all rewrite to `/index.html`; the misplaced nested config was removed.
+- Latest branch commit after correction: `5a10916680ee5b0ddb3824ce55e45a63ea64bfd2` (root config commit `5405b22b000cc24ca00c0e663d5fbe7d1e7b3ad6`, followed by removal of nested config).
+- Draft PR: [#4 — fix(deploy): serve Vite SPA for OAuth callback deep links](https://github.com/mhon/crm-dashboard/pull/4). Preview for the initial nested-config commit `abb2aa9` was READY but direct `/login` and `/dashboard` still returned 404, which led to discovery that Vercel's build entrypoint is repository root. A new Preview for the corrected root config is pending; recheck deployment and route behavior before any merge. Do not merge or promote without owner approval.
 - Next validation: ensure Vercel recognizes this config at the configured project root; build a Preview; verify direct HTTP requests to `/login`, `/dashboard`, `/customers/example`, and a static asset return the expected SPA HTML/asset content; then test Google OAuth end-to-end on Preview. Do not test using or reuse exposed credentials.
 - The auth callback flow remains unverified until the browser is redirected to `/dashboard` and the URL contains no OAuth token fragment.
