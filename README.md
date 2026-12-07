@@ -97,6 +97,7 @@ These screenshots show the current website and core CRM experience.
 - Email/password login and registration via **Supabase Auth**
 - Protected dashboard routes — unauthenticated users are redirected to login
 - Session persistence across page refreshes
+- Local synthetic developer sign-in is restricted to development builds
 
 ### 📊 CRM Dashboard
 - Summary cards: total customers, total orders, total revenue, new customers this month
@@ -118,7 +119,7 @@ These screenshots show the current website and core CRM experience.
 - Add and delete notes per customer
 - Displayed on the customer detail page
 
-- ## 💰 SaaS Monetization Model (Planned)
+## 💰 SaaS Monetization Model (Planned)
 
 - Free tier (limited customers/orders)
 - Pro plan
@@ -133,7 +134,7 @@ These screenshots show the current website and core CRM experience.
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, Vite, TypeScript |
+| Frontend | React, Vite, TypeScript |
 | Styling | Tailwind CSS, shadcn/ui |
 | Routing | wouter |
 | State / Data | TanStack Query (React Query) |
@@ -163,14 +164,14 @@ These screenshots show the current website and core CRM experience.
 │   ├── api-spec/               # OpenAPI spec (source of truth)
 │   ├── api-client-react/       # Generated React Query hooks (Orval)
 │   └── api-zod/                # Generated Zod schemas (Orval)
-└── supabase-setup.sql          # SQL to bootstrap Supabase tables + RLS
+└── supabase-setup.sql         # Initial Supabase bootstrap script
 ```
 
 ---
 
 ## 🗄 Database Schema
 
-Run `supabase-setup.sql` in your Supabase SQL Editor to create:
+The initial `supabase-setup.sql` bootstrap script creates:
 
 ```sql
 customers (id, name, email, phone, created_at)
@@ -178,7 +179,7 @@ orders    (id, customer_id, product_name, amount, status, created_at)
 notes     (id, customer_id, text, created_at)
 ```
 
-Row Level Security (RLS) is enabled — only authenticated users can read/write data.
+The bootstrap script enables RLS but its policies allow all authenticated users to access all rows. It is therefore a shared-workspace policy, not per-user or multi-tenant isolation. Do not run it against an existing production database as a troubleshooting step. Review [the deployment and security audit](docs/DEPLOYMENT_AUDIT.md) before making database changes.
 
 ---
 
@@ -186,7 +187,7 @@ Row Level Security (RLS) is enabled — only authenticated users can read/write 
 
 ### 1. Prerequisites
 
-- [Node.js 20+](https://nodejs.org/)
+- [Node.js](https://nodejs.org/)
 - [pnpm](https://pnpm.io/) — `npm install -g pnpm`
 - A [Supabase](https://supabase.com) project
 
@@ -204,26 +205,28 @@ Create a `.env` file or set these as environment secrets:
 
 ```env
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_ANON_KEY=your-anon-or-publishable-key
 ```
+
+Use the URL and public anon/publishable key from the same Supabase project. Never expose a service-role key to the browser.
 
 ### 4. Set up Supabase tables
 
-Run `supabase-setup.sql` in your **Supabase Dashboard → SQL Editor**.
+For a new disposable development project only, review `supabase-setup.sql` before running it in the Supabase SQL Editor. It inserts sample data and creates broad authenticated-user policies. Do not rerun it on an existing production database.
 
-Also go to **Authentication → Providers → Email** and ensure email sign-in is enabled.
+Also go to **Authentication → Providers → Email** and ensure email sign-in is enabled if you want to use email/password authentication.
 
 ### 5. Run the app
 
 ```bash
-# Start the API server (port 8080)
+# Start the API server
 pnpm --filter @workspace/api-server run dev
 
-# Start the frontend (port 22444)
+# Start the frontend in a second terminal
 pnpm --filter @workspace/crm run dev
 ```
 
-Open [http://localhost:22444](http://localhost:22444) in your browser.
+Open the frontend URL printed by Vite in your browser.
 
 ---
 
@@ -252,21 +255,49 @@ Open [http://localhost:22444](http://localhost:22444) in your browser.
 ## Scripts
 
 ```bash
-pnpm run typecheck                          # Full TypeScript check
-pnpm --filter @workspace/api-spec run codegen  # Regenerate API hooks from OpenAPI spec
+pnpm run typecheck
+pnpm run build
+pnpm --filter @workspace/api-spec run codegen
 ```
 
 ---
 
 ## 🌍 Deployment
 
-This project is ready to deploy on [Replit](https://replit.com). Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` as deployment secrets and click **Deploy**.
+The application has two independently deployed parts:
 
-For other platforms (Railway, Render, Vercel + separate API), set the same two environment variables and run `pnpm install && pnpm run build`.
+- **Frontend:** React + Vite static app. Vite writes the production build to `artifacts/crm/dist/public`.
+- **API:** Express 5 service. Deploy `artifacts/api-server` as a separate Node.js service and set the frontend's `VITE_API_URL` to that service's base URL.
+
+For the full Vercel + Supabase configuration, Google OAuth callback instructions, security findings, and safe verification checklist, see [docs/DEPLOYMENT_AUDIT.md](docs/DEPLOYMENT_AUDIT.md).
+
+### Vercel frontend
+
+Compare the Vercel project settings with:
+
+- Root Directory: repository root (`./`)
+- Install Command: `pnpm install`
+- Build Command: `pnpm run build`
+- Output Directory: `artifacts/crm/dist/public`
+
+Required frontend build environment variables:
+
+- `SUPABASE_URL`: URL of the intended Supabase project.
+- `SUPABASE_ANON_KEY`: public anon/publishable key from the same Supabase project.
+- `VITE_API_URL`: base URL of the separately deployed Express API.
+
+The current Vite config maps `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the frontend's `VITE_SUPABASE_*` values at build time. Do not put service-role keys or other privileged secrets in frontend variables.
+
+### API service
+
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` on the API service, using the same Supabase project as the frontend. Set the service port according to its hosting platform. Verify `/api/healthz` after deployment.
+
+### Supabase database
+
+The checked-in `supabase-setup.sql` is an initial bootstrap script with sample rows and broad authenticated-user policies. It is not a multi-tenant isolation model and must not be rerun against an existing production database. Review the audit before applying database changes.
 
 ---
 
 ## 📄 License
 
 MIT
-# Auto-deploy test
