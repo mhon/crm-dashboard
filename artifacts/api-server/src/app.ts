@@ -50,6 +50,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api", router);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof Error && err.message === "Origin is not allowed by CORS") {
+    return res.status(403).json({ error: "Origin not allowed" });
+  }
   if (err instanceof ZodError) {
     return res.status(400).json({
       error: "Validation error",
