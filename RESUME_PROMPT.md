@@ -148,6 +148,22 @@ Earlier source inspection raised concern about development-token bypass logic in
 
 Append new entries; do not delete historical entries. Keep this log factual and link every PR.
 
+## 9. Current authentication recovery work — 2026-12-07
+
+**Owner-reported symptom:** After clicking Continue with Google on the Production login page, Supabase returns to `/login` with an implicit-flow hash containing `access_token` and `refresh_token`, but the application does not reliably complete navigation to `/dashboard`. The supplied callback JWT issuer identifies the intended Supabase project `kxhrglyfrstcdrxjbpmj`; do not repeat the earlier project-mismatch diagnosis for this callback.
+
+**Security incident:** The owner pasted a callback URL containing live-looking Supabase access/refresh credentials and a Google provider token into chat. Treat them as exposed. Never copy these values into GitHub, logs, screenshots, tests, or this checkpoint. Owner should revoke the affected Supabase session(s) and Google connected-app access as appropriate.
+
+**Current proposed fix:**
+- Branch: `fix/google-oauth-callback-session-redirect-2026-12-07`
+- Scope: explicitly capture only Supabase `access_token` and `refresh_token` from the OAuth URL fragment, immediately remove callback credentials from browser address/history, await `getSession()`, and call `supabase.auth.setSession()` if the SDK did not already restore a session.
+- Preserve development-only synthetic login behavior.
+- Surface callback errors on the login screen without logging tokens.
+- Production configuration, Supabase provider settings, and live deployments must remain unchanged.
+- PR and validation evidence: pending at checkpoint creation. Do not consider the fix verified until a Vercel Preview build and Google OAuth end-to-end test succeed.
+
+**Known source behavior before this fix:** `LoginRoute` redirects to `/dashboard` only after the AuthContext session state becomes non-null. The previous AuthContext relied solely on automatic Supabase URL detection plus `getSession()` / `onAuthStateChange()`; there was no explicit fallback for a callback hash that remained on `/login`.
+
 ## 8. Handoff completion checklist
 
 Before ending any work session, ensure:
