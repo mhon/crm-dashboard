@@ -240,7 +240,7 @@ function RegisterForm() {
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const { devLogin } = useAuth();
+  const { devLogin, authError } = useAuth();
   const isLocal = typeof window !== "undefined" && (
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1" ||
@@ -261,6 +261,13 @@ export default function Login() {
           <CardDescription>Sign in or create an account to continue to your workspace.</CardDescription>
         </CardHeader>
         <CardContent>
+          {authError && (
+            <Alert variant="destructive" className="mb-5">
+              <AlertDescription>
+                Google sign-in could not be completed: {authError}
+              </AlertDescription>
+            </Alert>
+          )}
           {isLocal && (
             <div className="mb-5 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
               <div className="flex items-center justify-between mb-1.5">
