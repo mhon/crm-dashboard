@@ -12,15 +12,6 @@ const allowedOrigins = new Set(
     .split(",").map((origin) => origin.trim()).filter(Boolean),
 );
 
-const allowedOrigins = new Set(
-  (process.env.CORS_ORIGINS ?? (process.env.NODE_ENV === "production"
-    ? "https://crm-dashboard-omega-umber.vercel.app"
-    : "http://localhost:5173,http://127.0.0.1:5173,https://crm-dashboard-omega-umber.vercel.app"))
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-);
-
 const app: Express = express();
 
 app.use(
