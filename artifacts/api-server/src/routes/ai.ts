@@ -1,11 +1,8 @@
 import { Router } from "express";
 import { generateLeadScore, draftEmail, summarizeMeeting } from "@workspace/ai";
-import { requireAuth } from "../middlewares/rbac";
 
 const router = Router();
 
-// Secure all AI routes
-router.use(requireAuth);
 
 router.post("/lead-score", async (req, res) => {
   try {
