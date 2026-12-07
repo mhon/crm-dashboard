@@ -48,31 +48,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const saved = localStorage.getItem(DEV_STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved) as Session;
-        setSession(parsed);
-        setUser(parsed.user);
-        setLoading(false);
-        return;
-      } catch {
-        localStorage.removeItem(DEV_STORAGE_KEY);
+    // Synthetic sessions are a local-development convenience, never a production
+    // authentication mechanism. Ignore and clear any stale/injected dev session
+    // before checking the real Supabase session in production.
+    if (import.meta.env.DEV) {
+      const saved = localStorage.getItem(DEV_STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved) as Session;
+          setSession(parsed);
+          setUser(parsed.user);
+          setLoading(false);
+          return;
+        } catch {
+          localStorage.removeItem(DEV_STORAGE_KEY);
+        }
       }
+    } else {
+      localStorage.removeItem(DEV_STORAGE_KEY);
     }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!localStorage.getItem(DEV_STORAGE_KEY)) {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
+      if (import.meta.env.DEV && localStorage.getItem(DEV_STORAGE_KEY)) {
+        return;
       }
+      setSession(session);
+      setUser(session?.user ?? null);
+      setLoading(false);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (localStorage.getItem(DEV_STORAGE_KEY)) {
+      if (import.meta.env.DEV && localStorage.getItem(DEV_STORAGE_KEY)) {
         return;
       }
       setSession(session);
@@ -84,6 +92,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const devLogin = (email = "mhonbastasa@gmail.com") => {
+    if (!import.meta.env.DEV) {
+      console.warn("Synthetic developer sign-in is disabled outside local development.");
+      return;
+    }
+
     const newDevSession = createDevSession(email);
     try {
       localStorage.setItem(DEV_STORAGE_KEY, JSON.stringify(newDevSession));
@@ -103,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut().catch(() => {});
   };
 
-  const isDev = Boolean(session?.access_token === "dev-token");
+  const isDev = Boolean(import.meta.env.DEV && session?.access_token === "dev-token");
 
   return (
     <AuthContext.Provider value={{ session, user, loading, signOut, devLogin, isDev }}>
@@ -119,4 +132,3 @@ export function useAuth() {
   }
   return context;
 }
-
