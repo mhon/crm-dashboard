@@ -1,10 +1,7 @@
 import { Router } from "express";
-import { requireAuth } from "../middlewares/rbac";
 import { getClient } from "../lib/supabase";
 
 const router = Router();
-
-router.use(requireAuth);
 
 /** Transform Supabase snake_case → camelCase to match the OpenAPI Workflow schema */
 function toWorkflow(row: Record<string, unknown>) {
