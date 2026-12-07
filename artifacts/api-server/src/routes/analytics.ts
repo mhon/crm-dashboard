@@ -1,10 +1,7 @@
 import { Router } from "express";
-import { requireAuth } from "../middlewares/rbac";
 import { getClient } from "../lib/supabase";
 
 const router = Router();
-
-router.use(requireAuth);
 
 router.get("/summary", async (req, res) => {
   try {

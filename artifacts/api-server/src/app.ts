@@ -5,6 +5,13 @@ import { ZodError, type ZodIssue } from "zod";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGINS ?? (process.env.NODE_ENV === "production"
+    ? "https://crm-dashboard-omega-umber.vercel.app"
+    : "http://localhost:5173,http://127.0.0.1:5173,https://crm-dashboard-omega-umber.vercel.app"))
+    .split(",").map((origin) => origin.trim()).filter(Boolean),
+);
+
 const app: Express = express();
 
 app.use(
@@ -26,13 +33,26 @@ app.use(
     },
   }),
 );
-app.use(cors());
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) {
+      callback(null, true);
+      return;
+    }
+    callback(new Error("Origin is not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Authorization", "Content-Type", "Accept"],
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof Error && err.message === "Origin is not allowed by CORS") {
+    return res.status(403).json({ error: "Origin not allowed" });
+  }
   if (err instanceof ZodError) {
     return res.status(400).json({
       error: "Validation error",

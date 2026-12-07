@@ -11,10 +11,14 @@ import aiRouter from "./ai";
 import analyticsRouter from "./analytics";
 import workflowsRouter from "./workflows";
 import searchRouter from "./search";
+import { requireAuth } from "../middlewares/rbac";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+// Health remains public for hosting-platform probes. All application/data routes
+// require a verified Supabase user before reaching their handlers.
+router.use(requireAuth);
 router.use(customersRouter);
 router.use(ordersRouter);
 router.use(notesRouter);

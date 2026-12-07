@@ -367,5 +367,31 @@ export async function customFetch<T = unknown>(
     throw new ApiError(response, errorData, requestInfo);
   }
 
+  // API endpoints are JSON contracts (except explicit empty 204 responses).
+  // A successful HTML response almost always means a frontend SPA fallback or
+  // hosting error page was returned instead of the API, which must not be cast
+  // to a generated TypeScript response type.
+  const responseMediaType = getMediaType(response.headers);
+  const requestPath = (() => {
+    try {
+      return new URL(requestInfo.url, typeof location !== "undefined" ? location.origin : "http://localhost").pathname;
+    } catch {
+      return requestInfo.url.split("?", 1)[0];
+    }
+  })();
+  if (
+    responseType === "auto" &&
+    requestPath.startsWith("/api/") &&
+    responseMediaType === "text/html"
+  ) {
+    const rawBody = await response.text();
+    throw new ResponseParseError(
+      response,
+      rawBody,
+      new Error("Expected a JSON API response but received HTML. Check VITE_API_URL and API deployment routing."),
+      requestInfo,
+    );
+  }
+
   return (await parseSuccessBody(response, responseType, requestInfo)) as T;
 }

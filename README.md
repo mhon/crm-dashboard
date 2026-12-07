@@ -220,7 +220,7 @@ Also go to **Authentication → Providers → Email** and ensure email sign-in i
 
 ```bash
 # Start the API server
-pnpm --filter @workspace/api-server run dev
+ALLOW_DEV_AUTH_BYPASS=true pnpm --filter @workspace/api-server run dev
 
 # Start the frontend in a second terminal
 pnpm --filter @workspace/crm run dev
@@ -290,7 +290,9 @@ The current Vite config maps `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the front
 
 ### API service
 
-Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` on the API service, using the same Supabase project as the frontend. Set the service port according to its hosting platform. Verify `/api/healthz` after deployment.
+For local-only synthetic login, start the API with `ALLOW_DEV_AUTH_BYPASS=true` while `NODE_ENV=development`; never set this variable on a hosted/production service. The backend accepts only the exact `Bearer dev-token` value under this explicit non-production opt-in.
+
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` on the API service, using the same Supabase project as the frontend. Set `CORS_ORIGINS` to a comma-separated list of exact frontend origins. Verify `/api/healthz` after deployment. The root `render.yaml` is a **free-plan, manual-sync blueprint template** with auto-deploy disabled; it does not create a service until you explicitly sync it in Render. After Render creates the service, set its HTTPS origin as `VITE_API_URL` in Vercel Preview first. Do not change Production `VITE_API_URL` until Preview validation and separate approval.
 
 ### Supabase database
 

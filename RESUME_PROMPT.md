@@ -18,12 +18,12 @@ PROJECT GOAL:
 Recover and deploy the complete CRM Dashboard without depending on Replit, because the owner can no longer access Replit projects on the Starter plan. The app has a React/Vite frontend and a separate Express API backed by Supabase. Investigate whether both can safely run on Vercel or whether a separate API host is required.
 
 CURRENT REPORTED SYMPTOM:
-Google sign-in was confirmed working on a Vercel Preview deployment after a Preview-only Supabase environment override. On the Production domain, dashboard API requests returned 404:
+Google sign-in was confirmed working by the owner after PR #4 fixed SPA deep-link routing. On the Production domain, dashboard API requests returned HTML instead of JSON:
 - /api/dashboard/summary
 - /api/dashboard/recent-orders
 - /api/dashboard/order-status-breakdown
 
-The API routes exist in the repository. The likely issue is missing/incorrect VITE_API_URL or the absence of a deployed API service, but verify current environment configuration and deployment evidence before concluding. A 404 is not proof of missing database tables.
+The API routes exist in the repository. The owner-provided Network capture confirms `/api/orders` was served as cached SPA HTML by Vercel. No CRM API service was found in the connected Render workspace. `VITE_API_URL` exists in Vercel, but its value was not inspected. A routing failure is not proof of missing database tables.
 
 DO NOT:
 - Merge any PR without the owner's explicit approval.
@@ -145,7 +145,8 @@ Earlier source inspection raised concern about development-token bypass logic in
 | Date | PR / commit | Status | Notes |
 |---|---|---|---|
 | 2026-12-07 | PR #1 — [fix(auth): restrict synthetic dev sessions and document deployment config](https://github.com/mhon/crm-dashboard/pull/1) | Merged | Hardened development-only synthetic auth behavior and added deployment/security documentation. Production settings and database were not changed. |
-| 2026-12-07 | PR #3 — [fix(auth): recover Google OAuth callback sessions and redirect](https://github.com/mhon/crm-dashboard/pull/3) | Merged | Added explicit implicit-flow hash recovery and login error display. Production deployment `dpl_6jszLTYXYQ6bxP3raUYwpeWADDBo` is READY on merge commit `555fc602`; however, owner reports OAuth still fails. Follow-up inspection found direct `/login` requests return Vercel 404, preventing SPA callback code from running. |
+| 2026-12-07 | PR #3 — [fix(auth): recover Google OAuth callback sessions and redirect](https://github.com/mhon/crm-dashboard/pull/3) | Merged | Added explicit implicit-flow hash recovery and login error display. Production deployment `dpl_6jszLTYXYQ6bxP3raUYwpeWADDBo` is READY on merge commit `555fc602`; follow-up routing was fixed in PR #4. |
+| 2026-12-07 | PR #4 — [fix(deploy): serve Vite SPA for OAuth callback deep links](https://github.com/mhon/crm-dashboard/pull/4) | Merged | Root `vercel.json` enables SPA deep-link fallback; owner confirmed OAuth navigation worked after this change. Later Network evidence showed the catch-all also captured `/api/*`; addressed in Draft PR #5. |
 
 Append new entries; do not delete historical entries. Keep this log factual and link every PR.
 
@@ -201,6 +202,24 @@ Before ending any work session, ensure:
 - Vercel build logs showed the deployment entrypoint is repository root (`.`), so a config nested under `artifacts/crm` was not loaded. That initial Preview remained 404 for `/login` and `/dashboard`.
 - Corrected the config location: root-level `vercel.json` now defines a catch-all rewrite to `/index.html`; the misplaced nested config was removed.
 - Latest branch commit after correction: `5a10916680ee5b0ddb3824ce55e45a63ea64bfd2` (root config commit `5405b22b000cc24ca00c0e663d5fbe7d1e7b3ad6`, followed by removal of nested config).
-- Draft PR: [#4 — fix(deploy): serve Vite SPA for OAuth callback deep links](https://github.com/mhon/crm-dashboard/pull/4), open and unmerged. Preview for the initial nested-config commit `abb2aa9` was READY but routes remained 404. Correct root-config Preview `dpl_GnPfPXM78JCNbf7Se3NyM6W6E3VA` is READY at `https://crm-dashboard-1izb06f3t-raymond-bastasas-projects.vercel.app`; direct `/`, `/login`, `/dashboard`, and `/customers/example` requests returned HTTP 200 with SPA HTML, and an existing JS asset returned HTTP 200 with JavaScript content. This verifies route fallback on the Preview deployment only. Latest docs commit `68abc2e9d73b7b79efebf6d05b5738c209606f12` has another deployment queued at checkpoint time. End-to-end OAuth on Preview remains pending. Do not merge or promote without owner approval.
+- PR #4 — [fix(deploy): serve Vite SPA for OAuth callback deep links](https://github.com/mhon/crm-dashboard/pull/4) — merged on 2026-12-07 at merge commit `ffcd6810d36a4eb876eb3456d2929fb0d2e6a7d3`. Preview for the initial nested-config commit `abb2aa9` was READY but routes remained 404. Correct root-config Preview `dpl_GnPfPXM78JCNbf7Se3NyM6W6E3VA` is READY at `https://crm-dashboard-1izb06f3t-raymond-bastasas-projects.vercel.app`; direct `/`, `/login`, `/dashboard`, and `/customers/example` requests returned HTTP 200 with SPA HTML, and an existing JS asset returned HTTP 200 with JavaScript content. This verifies route fallback on the Preview deployment only. Latest docs commit `68abc2e9d73b7b79efebf6d05b5738c209606f12` has another deployment queued at checkpoint time. End-to-end OAuth on Preview remains pending. Do not merge or promote without owner approval.
 - Next validation: ensure Vercel recognizes this config at the configured project root; build a Preview; verify direct HTTP requests to `/login`, `/dashboard`, `/customers/example`, and a static asset return the expected SPA HTML/asset content; then test Google OAuth end-to-end on Preview. Do not test using or reuse exposed credentials.
 - The auth callback flow remains unverified until the browser is redirected to `/dashboard` and the URL contains no OAuth token fragment.
+
+
+## 11. CRM API repair workstream — 2026-12-07
+
+**Verified current base:** `main` is at merge commit `ffcd6810d36a4eb876eb3456d2929fb0d2e6a7d3` (PR #4). Vercel Production deployment `dpl_avQbMGjq2FapGXP2Ujtb4R3VuHqs` is READY from that commit. Combined commit status reports the Vercel check successful. GitHub PR search returned no open PRs. The previous checkpoint was stale because it still described PR #4 as open/unmerged.
+
+**Owner-provided runtime evidence:** `GET https://crm-dashboard-omega-umber.vercel.app/api/orders` returned 304 with `x-vercel-cache: HIT` and a response body representation containing CRM SPA HTML. This establishes that Vercel's catch-all SPA rewrite intercepted the API path. It does not establish API health or successful data retrieval.
+
+**Hosting evidence:** The connected Render workspace `VisionTrace` lists only BIBLIA and VisionTrace services; no CRM API service is present there. The value of `VITE_API_URL` was not decrypted or recorded.
+
+**Security findings:** CRUD/dashboard/search routes were mounted without global auth, while AI/analytics/workflows used route-local auth. The development token bypass matched any authorization header containing `dev-token` outside production. The bootstrap SQL permits all authenticated users to access shared rows and has no tenant ownership columns. This review did not inspect or modify live Supabase policies/data.
+
+**Authorized repair branch:** `fix/crm-api-routing-auth-and-render-deploy-2026-12-07`, created from current `main`. Owner authorized a separate repair branch and PR, with no merge or Production changes. Implemented in Draft PR #5: API-excluding SPA fallback, global API auth (public health only), explicit dev bypass opt-in, CORS allowlist, JSON-vs-HTML response guard, and a manual-sync Render free-plan blueprint with auto-deploy disabled. PR #5 is open and unmerged. Preview build and runtime verification remain pending; the PR does not create or deploy infrastructure.
+
+**Do not:** merge the PR; change Production Vercel env/settings; sync the Render Blueprint; change Supabase schema/RLS/data; or expose privileged keys. These require separate explicit approval. Before production use, determine the real tenant/owner isolation model and verify actual database RLS.
+
+
+**PR #5:** [fix(api): separate CRM API routing and secure protected endpoints](https://github.com/mhon/crm-dashboard/pull/5) — Draft, open, unmerged. Branch: `fix/crm-api-routing-auth-and-render-deploy-2026-12-07`. Base: `main` at `ffcd6810d36a4eb876eb3456d2929fb0d2e6a7d3`. Latest source commit at this checkpoint: pending final Vercel Preview check; fetch branch head before continuing. Changed files: `AGENTS.md`, `README.md`, `RESUME_PROMPT.md`, `artifacts/api-server/src/app.ts`, `artifacts/api-server/src/middlewares/rbac.ts`, `artifacts/api-server/src/routes/{index,ai,analytics,workflows}.ts`, `lib/api-client-react/src/custom-fetch.ts`, `render.yaml`, `vercel.json`, and `docs/DEPLOYMENT_AUDIT.md`. Validation: Vercel Preview deployment queued at the time of checkpoint; no local typecheck/tests were run. Production and Supabase unchanged. Do not merge or apply Render Blueprint without separate approval.
