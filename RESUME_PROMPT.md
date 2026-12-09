@@ -8,7 +8,7 @@
 - Default branch: `main`; base commit for the current repair: `18fdd9094a163c8913634668dbc401ae1d52c9f4` (PR #6 merge).
 - Current repair branch: `fix/dashboard-api-reliability-2026-12-09`.
 - Draft PR #7: https://github.com/mhon/crm-dashboard/pull/7 — [fix(dashboard): make dashboard APIs reliable and fail fast on missing API config](https://github.com/mhon/crm-dashboard/pull/7).
-- Latest implementation commit in PR #7: `44283fb8f3be3e750a705a09aa8e1f8bac9a09a0`; handoff documentation was refreshed in commits `83d5878` and `693d1c4`. Re-read the live PR head SHA on resume; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
+- Latest implementation commit in PR #7: `44283fb8f3be3e750a705a09aa8e1f8bac9a09a0`; handoff documentation was refreshed in commits `83d5878`, `693d1c4`, and `df3975f`. Re-read the live PR head SHA on resume; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
 - PR #7 currently changes six files, including this checkpoint: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
 - No PR has been merged by this agent.
 
@@ -49,7 +49,7 @@
 ### Validation and remaining work
 - Verified locally: dashboard helper tests 5/5 passed with Node v22.16.0 using `node --experimental-strip-types --test`.
 - Full workspace typecheck and API production build: not run; repository dependencies could not be installed in this environment (outbound GitHub access unavailable). The isolated helper tests were run locally and passed 5/5.
-- Vercel Preview deployment `dpl_DjMxJB66zjJh2gt2JqkwEuYwZQNo` from commit `83d5878` was BUILDING at last inspection; recheck before claiming READY.
+- Latest observed Vercel Preview deployment `dpl_4PuLxbV7rwomygZ3AbKoGdgM7wPi` from commit `df3975f` was BUILDING at last inspection; later handoff commits may queue a newer Preview, so recheck the live branch before claiming READY.
 - Authenticated API runtime requests were not performed; this work is an implementation repair, not an owner-run endpoint test exercise.
 - Preview browser calls may still be blocked if the Render `CORS_ORIGINS` list does not include the branch Preview origin. The Render environment value was not exposed/read, and no Render CORS change was made.
 - After owner reviews and explicitly approves merging PR #7: merge remains owner action. Then manually deploy the Render service from the updated `main` commit (auto-deploy off), inspect deploy logs, and verify the API service is running the new backend commit. The frontend Production build should then be refreshed from the merged main commit under the already approved Production API URL configuration.
