@@ -8,8 +8,8 @@
 - Default branch: `main`; base commit for the current repair: `18fdd9094a163c8913634668dbc401ae1d52c9f4` (PR #6 merge).
 - Current repair branch: `fix/dashboard-api-reliability-2026-12-09`.
 - Draft PR #7: https://github.com/mhon/crm-dashboard/pull/7 — [fix(dashboard): make dashboard APIs reliable and fail fast on missing API config](https://github.com/mhon/crm-dashboard/pull/7).
-- PR #7 head commit at checkpoint: `83d58788bf96366af99091ace9ef99b0263e7a45`; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
-- PR #7 changes six files, including this checkpoint: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
+- Latest implementation commit in PR #7: `44283fb8f3be3e750a705a09aa8e1f8bac9a09a0`; handoff documentation was refreshed in commits `83d5878` and `693d1c4`. Re-read the live PR head SHA on resume; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
+- PR #7 currently changes seven files, including this checkpoint: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
 - No PR has been merged by this agent.
 
 ### Verified hosting state and owner authorization
@@ -43,7 +43,7 @@
 - `artifacts/api-server/src/routes/dashboard-metrics.ts` contains reusable amount and response normalization helpers.
 - `artifacts/api-server/src/routes/dashboard-metrics.test.mjs` covers amount conversion, exact-cent summation, invalid amounts, and customer relation shapes.
 - `artifacts/api-server/package.json` adds a Node native TypeScript-strip test command.
-- `artifacts/crm/src/App.tsx` now fails fast in production when `VITE_API_URL` is missing, malformed, credential-bearing, non-HTTPS, or contains a path/query/hash; local development keeps the Vite proxy behavior.
+- `artifacts/crm/src/App.tsx` now shows an actionable configuration screen in production when `VITE_API_URL` is missing, malformed, credential-bearing, non-HTTPS, or contains a path/query/hash; it does not silently send API requests to the frontend host. Local development keeps the Vite proxy behavior.
 - No service-role key is used by the browser or added to source control.
 
 ### Validation and remaining work
