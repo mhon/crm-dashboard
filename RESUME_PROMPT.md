@@ -8,8 +8,8 @@
 - Default branch: `main`; base commit for the current repair: `18fdd9094a163c8913634668dbc401ae1d52c9f4` (PR #6 merge).
 - Current repair branch: `fix/dashboard-api-reliability-2026-12-09`.
 - Draft PR #7: https://github.com/mhon/crm-dashboard/pull/7 — [fix(dashboard): make dashboard APIs reliable and fail fast on missing API config](https://github.com/mhon/crm-dashboard/pull/7).
-- PR #7 head commit at checkpoint: `4d46f8d7895aa23881f795c69b6acaf6e343fbb9`; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
-- PR #7 changes five files: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
+- PR #7 head commit at checkpoint: `83d58788bf96366af99091ace9ef99b0263e7a45`; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
+- PR #7 changes six files, including this checkpoint: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
 - No PR has been merged by this agent.
 
 ### Verified hosting state and owner authorization
@@ -20,7 +20,7 @@
 - Created Production variable `VITE_API_URL=https://crm-dashboard-api-fovb.onrender.com`, target `production`, variable record ID `a5OmK7x0EXPQix2Y`. This is a public API origin, not a credential.
 - Created branch-scoped Preview `VITE_API_URL` for `fix/dashboard-api-reliability-2026-12-09`, record ID `lXdmfQphHypNBKFl`.
 - First Vercel redeployment `dpl_EASjdwD8FDoYVzS8X2LTqsG5dLXk` from main commit `18fdd909` reached READY and retained the Production aliases, including `crm-dashboard-omega-umber.vercel.app`.
-- A fresh Git-source Production deployment `dpl_9HuXFkZ2gwEA5BNsu1E8RFd3Ei9n` was then created from main commit `18fdd909` so it builds against the newly saved project environment variable; its status was INITIALIZING at the time of this checkpoint. Recheck its final status and aliases before claiming completion.
+- A fresh Git-source Production deployment `dpl_9HuXFkZ2gwEA5BNsu1E8RFd3Ei9n` was then created from main commit `18fdd909` so it builds against the newly saved project environment variable; it reached READY on 2026-12-09 and retained the Production aliases, including `crm-dashboard-omega-umber.vercel.app`.
 - No Render environment variables, Render service settings, Supabase schema, RLS policies, OAuth settings, DNS, or production database records were changed.
 - Do not change further Production settings or trigger additional Production deployments without fresh explicit approval.
 
@@ -48,8 +48,8 @@
 
 ### Validation and remaining work
 - Verified locally: dashboard helper tests 5/5 passed with Node v22.16.0 using `node --experimental-strip-types --test`.
-- Full workspace typecheck and API production build: not run; repository dependencies could not be installed in this environment (outbound GitHub access unavailable).
-- Vercel Preview build for PR #7: pending/recheck.
+- Full workspace typecheck and API production build: not run; repository dependencies could not be installed in this environment (outbound GitHub access unavailable). The isolated helper tests were run locally and passed 5/5.
+- Vercel Preview deployment `dpl_DjMxJB66zjJh2gt2JqkwEuYwZQNo` from commit `83d5878` was BUILDING at last inspection; recheck before claiming READY.
 - Authenticated API runtime requests were not performed; this work is an implementation repair, not an owner-run endpoint test exercise.
 - Preview browser calls may still be blocked if the Render `CORS_ORIGINS` list does not include the branch Preview origin. The Render environment value was not exposed/read, and no Render CORS change was made.
 - After owner reviews and explicitly approves merging PR #7: merge remains owner action. Then manually deploy the Render service from the updated `main` commit (auto-deploy off), inspect deploy logs, and verify the API service is running the new backend commit. The frontend Production build should then be refreshed from the merged main commit under the already approved Production API URL configuration.
