@@ -9,7 +9,7 @@
 - Current repair branch: `fix/dashboard-api-reliability-2026-12-09`.
 - Draft PR #7: https://github.com/mhon/crm-dashboard/pull/7 — [fix(dashboard): make dashboard APIs reliable and fail fast on missing API config](https://github.com/mhon/crm-dashboard/pull/7).
 - Latest implementation commit in PR #7: `44283fb8f3be3e750a705a09aa8e1f8bac9a09a0`; handoff documentation was refreshed in commits `83d5878` and `693d1c4`. Re-read the live PR head SHA on resume; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
-- PR #7 currently changes seven files, including this checkpoint: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
+- PR #7 currently changes six files, including this checkpoint: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
 - No PR has been merged by this agent.
 
 ### Verified hosting state and owner authorization
