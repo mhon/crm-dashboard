@@ -11,9 +11,33 @@ import { ThemeProvider } from "next-themes";
 
 // In development, Vite proxies /api to the Express server automatically.
 // In production, VITE_API_URL should point to your deployed API (e.g. Render, Railway).
-const apiUrl = import.meta.env.VITE_API_URL;
-if (apiUrl) {
-  setBaseUrl(apiUrl);
+const apiUrl = import.meta.env.VITE_API_URL?.trim();
+if (!apiUrl) {
+  if (import.meta.env.PROD) {
+    throw new Error(
+      "CRM API configuration is missing. Set VITE_API_URL to the deployed Express API URL.",
+    );
+  }
+} else {
+  let parsedApiUrl: URL;
+  try {
+    parsedApiUrl = new URL(apiUrl);
+  } catch {
+    throw new Error("VITE_API_URL must be an absolute API origin, for example https://api.example.com.");
+  }
+
+  if (
+    (parsedApiUrl.protocol !== "https:" && import.meta.env.PROD) ||
+    parsedApiUrl.username ||
+    parsedApiUrl.password ||
+    parsedApiUrl.pathname !== "/" ||
+    parsedApiUrl.search ||
+    parsedApiUrl.hash
+  ) {
+    throw new Error("VITE_API_URL must be a credential-free HTTPS origin without a path or query string.");
+  }
+
+  setBaseUrl(parsedApiUrl.origin);
 }
 
 setAuthTokenGetter(async () => {
