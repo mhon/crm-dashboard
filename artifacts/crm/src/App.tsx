@@ -11,9 +11,33 @@ import { ThemeProvider } from "next-themes";
 
 // In development, Vite proxies /api to the Express server automatically.
 // In production, VITE_API_URL should point to your deployed API (e.g. Render, Railway).
-const apiUrl = import.meta.env.VITE_API_URL;
-if (apiUrl) {
-  setBaseUrl(apiUrl);
+let apiConfigError: string | null = null;
+const apiUrl = import.meta.env.VITE_API_URL?.trim();
+if (!apiUrl) {
+  if (import.meta.env.PROD) {
+    apiConfigError =
+      "The CRM API address is not configured. Set VITE_API_URL to the deployed Express API origin.";
+  }
+} else {
+  try {
+    const parsedApiUrl = new URL(apiUrl);
+    if (
+      (parsedApiUrl.protocol !== "https:" && import.meta.env.PROD) ||
+      parsedApiUrl.username ||
+      parsedApiUrl.password ||
+      parsedApiUrl.pathname !== "/" ||
+      parsedApiUrl.search ||
+      parsedApiUrl.hash
+    ) {
+      apiConfigError =
+        "VITE_API_URL must be a credential-free HTTPS origin without a path or query string.";
+    } else {
+      setBaseUrl(parsedApiUrl.origin);
+    }
+  } catch {
+    apiConfigError =
+      "VITE_API_URL must be an absolute API origin, for example https://api.example.com.";
+  }
 }
 
 setAuthTokenGetter(async () => {
@@ -132,6 +156,23 @@ function Router() {
 }
 
 function App() {
+  if (apiConfigError) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
+        <section
+          role="alert"
+          className="w-full max-w-xl space-y-3 rounded-lg border bg-card p-6 text-card-foreground shadow-sm"
+        >
+          <h1 className="text-lg font-semibold">CRM API configuration required</h1>
+          <p className="text-sm text-muted-foreground">{apiConfigError}</p>
+          <p className="text-sm text-muted-foreground">
+            Please contact the application administrator. No dashboard requests have been sent to the frontend host.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

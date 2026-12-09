@@ -2,6 +2,61 @@
 
 > **This is the copy/paste entry point for every new AI Agent.** Read this file and `AGENTS.md` before doing anything else. Then independently inspect the latest GitHub state. This checkpoint is a guide, not a substitute for current evidence.
 
+## Current verified checkpoint — 2026-12-09 (supersedes all older operational checkpoints below)
+
+### Repository and PR state
+- Default branch: `main`; base commit for the current repair: `18fdd9094a163c8913634668dbc401ae1d52c9f4` (PR #6 merge).
+- Current repair branch: `fix/dashboard-api-reliability-2026-12-09`.
+- Draft PR #7: https://github.com/mhon/crm-dashboard/pull/7 — [fix(dashboard): make dashboard APIs reliable and fail fast on missing API config](https://github.com/mhon/crm-dashboard/pull/7).
+- Latest implementation commit in PR #7: `44283fb8f3be3e750a705a09aa8e1f8bac9a09a0`; handoff documentation was refreshed in commits `83d5878`, `693d1c4`, and `df3975f`. Re-read the live PR head SHA on resume; base: `main` at `18fdd909`. PR is open, draft, unmerged. Do not merge without owner approval.
+- PR #7 currently changes six files, including this checkpoint: dashboard API routes, dashboard metric helpers, metric unit tests, frontend API-origin validation, and API package test script.
+- No PR has been merged by this agent.
+
+### Verified hosting state and owner authorization
+- Render API service `crm-dashboard-api-fovb`, service ID `srv-dcbauik0916s73ebgn80`, URL https://crm-dashboard-api-fovb.onrender.com, Free plan, Oregon, branch `main`, auto-deploy off, health check `/api/healthz`.
+- Latest Render service deployment was reported LIVE in the 2026-12-09 audit; the health endpoint returned HTTP 200. Render must be manually deployed after PR #7 is merged because auto-deploy is off.
+- Vercel project `crm-dashboard`, project ID `prj_KVVhmQbHXZfThrp7dtkwx0W3kkyR`, team `raymond-bastasas-projects`.
+- Owner explicitly approved adding Production `VITE_API_URL` and triggering the Production redeployment on 2026-12-09.
+- Created Production variable `VITE_API_URL=https://crm-dashboard-api-fovb.onrender.com`, target `production`, variable record ID `a5OmK7x0EXPQix2Y`. This is a public API origin, not a credential.
+- Created branch-scoped Preview `VITE_API_URL` for `fix/dashboard-api-reliability-2026-12-09`, record ID `lXdmfQphHypNBKFl`.
+- First Vercel redeployment `dpl_EASjdwD8FDoYVzS8X2LTqsG5dLXk` from main commit `18fdd909` reached READY and retained the Production aliases, including `crm-dashboard-omega-umber.vercel.app`.
+- A fresh Git-source Production deployment `dpl_9HuXFkZ2gwEA5BNsu1E8RFd3Ei9n` was then created from main commit `18fdd909` so it builds against the newly saved project environment variable; it reached READY on 2026-12-09 and retained the Production aliases, including `crm-dashboard-omega-umber.vercel.app`.
+- No Render environment variables, Render service settings, Supabase schema, RLS policies, OAuth settings, DNS, or production database records were changed.
+- Do not change further Production settings or trigger additional Production deployments without fresh explicit approval.
+
+### Supabase database review (read-only)
+- Connected project: `kxhrglyfrstcdrxjbpmj`.
+- Verified tables: `customers` (6 rows), `orders` (3 rows), `user_profiles` (0 rows).
+- Verified foreign key: `orders.customer_id -> customers.id`, constraint `orders_customer_id_fkey`.
+- RLS is enabled on all three tables.
+- Current policies named `Allow all for authenticated` allow authenticated users to access shared rows; they do not provide per-user/tenant isolation. This is a known security architecture limitation. Do not modify policies or schema without explicit owner approval and a separately reviewed tenant model.
+- No database migrations, SQL writes, schema changes, policy changes, or data changes were made.
+- Never place actual Supabase keys, tokens, or other secrets in this file.
+
+### PR #7 implementation details
+- `artifacts/api-server/src/routes/dashboard.ts`:
+  - Summary uses exact head-only counts for customers, orders, and new customers this month.
+  - Revenue reads order amounts in bounded pages of 500 rows to avoid PostgREST's default row cap and sums numeric(10,2) values as integer cents.
+  - Recent orders uses the verified explicit FK relationship `customers:customers!orders_customer_id_fkey(name)`, stable sorting, normalized numeric amounts, and `customer_name`.
+  - Order-status breakdown uses exact head-only counts for pending, paid, and shipped.
+  - API errors return stable generic messages; database details remain in server logs.
+- `artifacts/api-server/src/routes/dashboard-metrics.ts` contains reusable amount and response normalization helpers.
+- `artifacts/api-server/src/routes/dashboard-metrics.test.mjs` covers amount conversion, exact-cent summation, invalid amounts, and customer relation shapes.
+- `artifacts/api-server/package.json` adds a Node native TypeScript-strip test command.
+- `artifacts/crm/src/App.tsx` now shows an actionable configuration screen in production when `VITE_API_URL` is missing, malformed, credential-bearing, non-HTTPS, or contains a path/query/hash; it does not silently send API requests to the frontend host. Local development keeps the Vite proxy behavior.
+- No service-role key is used by the browser or added to source control.
+
+### Validation and remaining work
+- Verified locally: dashboard helper tests 5/5 passed with Node v22.16.0 using `node --experimental-strip-types --test`.
+- Full workspace typecheck and API production build: not run; repository dependencies could not be installed in this environment (outbound GitHub access unavailable). The isolated helper tests were run locally and passed 5/5.
+- Latest observed Vercel Preview deployment `dpl_4PuLxbV7rwomygZ3AbKoGdgM7wPi` from commit `df3975f` was BUILDING at last inspection; later handoff commits may queue a newer Preview, so recheck the live branch before claiming READY.
+- Authenticated API runtime requests were not performed; this work is an implementation repair, not an owner-run endpoint test exercise.
+- Preview browser calls may still be blocked if the Render `CORS_ORIGINS` list does not include the branch Preview origin. The Render environment value was not exposed/read, and no Render CORS change was made.
+- After owner reviews and explicitly approves merging PR #7: merge remains owner action. Then manually deploy the Render service from the updated `main` commit (auto-deploy off), inspect deploy logs, and verify the API service is running the new backend commit. The frontend Production build should then be refreshed from the merged main commit under the already approved Production API URL configuration.
+- The Production frontend API-origin configuration is now in place, but do not claim all three APIs are permanently repaired until PR #7 is merged and the updated backend is deployed.
+
+---
+
 ## Copy/paste prompt for a new AI Agent
 
 ```text
@@ -17,13 +72,8 @@ MANDATORY FIRST STEPS:
 PROJECT GOAL:
 Recover and deploy the complete CRM Dashboard without depending on Replit, because the owner can no longer access Replit projects on the Starter plan. The app has a React/Vite frontend and a separate Express API backed by Supabase. Investigate whether both can safely run on Vercel or whether a separate API host is required.
 
-CURRENT REPORTED SYMPTOM:
-Google sign-in was confirmed working by the owner after PR #4 fixed SPA deep-link routing. On the Production domain, dashboard API requests returned HTML instead of JSON:
-- /api/dashboard/summary
-- /api/dashboard/recent-orders
-- /api/dashboard/order-status-breakdown
-
-The API routes exist in the repository. The owner-provided Network capture confirms `/api/orders` was served as cached SPA HTML by Vercel. No CRM API service was found in the connected Render workspace. `VITE_API_URL` exists in Vercel, but its value was not inspected. A routing failure is not proof of missing database tables.
+CURRENT DASHBOARD API REPAIR:
+The dashboard routes exist and are mounted behind central Supabase authentication. The CRM Express API is deployed as the Render Free service `crm-dashboard-api-fovb`. On 2026-12-09 the owner authorized and the agent created Production `VITE_API_URL=https://crm-dashboard-api-fovb.onrender.com` and initiated a fresh Production deployment from main. PR #7 is a draft implementation repair for exact counts, paginated/cents-safe revenue, explicit recent-order FK joins, stable API errors, and frontend fail-fast API configuration. Read the newest checkpoint at the top of this file; it supersedes historical claims below. The code PR is not merged and the Render service is not yet running the PR #7 code.
 
 DO NOT:
 - Merge any PR without the owner's explicit approval.
